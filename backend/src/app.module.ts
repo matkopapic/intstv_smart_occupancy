@@ -29,9 +29,7 @@ function resolveDatabasePath(databasePath: string): string {
       inject: [ConfigService],
       useFactory: (configService: ConfigService): TypeOrmModuleOptions => ({
         type: 'better-sqlite3',
-        database: resolveDatabasePath(
-          configService.get<string>('DB_PATH') ?? 'data/smart-occupancy.sqlite',
-        ),
+        database: resolveDatabasePath(configService.getOrThrow<string>('DB_PATH')),
         entities: [User],
         autoLoadEntities: true,
         synchronize: configService.get<string>('NODE_ENV') !== 'production',

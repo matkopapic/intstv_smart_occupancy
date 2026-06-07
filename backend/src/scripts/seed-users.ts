@@ -48,12 +48,12 @@ async function bootstrap() {
 
     const seedUsers: SeedUser[] = [
       {
-        username: configService.get<string>('SEED_ADMIN_USERNAME') ?? 'admin',
+        username: configService.getOrThrow<string>('SEED_ADMIN_USERNAME'),
         password: adminPassword,
         role: UserRole.ADMIN,
       },
       {
-        username: configService.get<string>('SEED_USER_USERNAME') ?? 'user',
+        username: configService.getOrThrow<string>('SEED_USER_USERNAME'),
         password: userPassword,
         role: UserRole.USER,
       },

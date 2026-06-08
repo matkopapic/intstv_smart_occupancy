@@ -13,6 +13,7 @@ import { RoomsDeviceStatusService } from './rooms-device-status.service';
 import { Room } from './room.entity';
 import { RoomIntegrationType } from './room-integration-type.enum';
 import { UserRole } from '../users/user-role.enum';
+import { UsersService } from '../users/users.service';
 
 type CreateRoomInput = {
   name: string;
@@ -28,6 +29,7 @@ export class RoomsService {
     private readonly roomsRepository: Repository<Room>,
     @InjectRepository(Reservation)
     private readonly reservationsRepository: Repository<Reservation>,
+    private readonly usersService: UsersService,
     private readonly roomsDeviceControlService: RoomsDeviceControlService,
     private readonly roomsDeviceStatusService: RoomsDeviceStatusService,
   ) {}
@@ -99,6 +101,10 @@ export class RoomsService {
       user.role === UserRole.ADMIN ||
       (activeReservation !== null && activeReservation.userId === user.sub);
     const canReadFeatures = user.role === UserRole.ADMIN || canControl;
+    const activeReservationUser =
+      activeReservation && user.role === UserRole.ADMIN
+        ? await this.usersService.findById(activeReservation.userId)
+        : null;
 
     return {
       id: room.id,
@@ -124,6 +130,7 @@ export class RoomsService {
         ? {
             id: activeReservation.id,
             userId: activeReservation.userId,
+            username: activeReservationUser?.username ?? null,
             startAt: activeReservation.startAt,
             endAt: activeReservation.endAt,
             isOwnedByCurrentUser: activeReservation.userId === user.sub,

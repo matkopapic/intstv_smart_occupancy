@@ -54,7 +54,11 @@ export function RoomDetails({
           <strong>Active reservation</strong>
           <span>
             {formatReservationWindow(room.activeReservation.startAt, room.activeReservation.endAt)}
-            {room.activeReservation.isOwnedByCurrentUser ? ' • Yours' : ' • Reserved by another user'}
+            {room.activeReservation.isOwnedByCurrentUser
+              ? ' • Yours'
+              : room.activeReservation.username
+                ? ` • Reserved by ${room.activeReservation.username}`
+                : ' • Reserved by another user'}
           </span>
         </div>
       ) : null}

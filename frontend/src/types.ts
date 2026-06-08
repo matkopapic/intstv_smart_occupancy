@@ -30,6 +30,7 @@ export type RoomFeatures = Record<RoomFeatureKey, boolean>
 export type ActiveReservationInfo = {
   id: number
   userId: number
+  username: string | null
   startAt: string
   endAt: string
   isOwnedByCurrentUser: boolean

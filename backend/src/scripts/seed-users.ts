@@ -39,10 +39,11 @@ async function bootstrap() {
     const usersService = app.get(UsersService);
     const adminPassword = configService.get<string>('SEED_ADMIN_PASSWORD');
     const userPassword = configService.get<string>('SEED_USER_PASSWORD');
+    const user2Password = configService.get<string>('SEED_USER2_PASSWORD');
 
-    if (!adminPassword || !userPassword) {
+    if (!adminPassword || !userPassword || !user2Password) {
       throw new Error(
-        'SEED_ADMIN_PASSWORD and SEED_USER_PASSWORD must be set before seeding users.',
+        'SEED_ADMIN_PASSWORD, SEED_USER_PASSWORD, and SEED_USER2_PASSWORD must be set before seeding users.',
       );
     }
 
@@ -55,6 +56,11 @@ async function bootstrap() {
       {
         username: configService.getOrThrow<string>('SEED_USER_USERNAME'),
         password: userPassword,
+        role: UserRole.USER,
+      },
+      {
+        username: configService.getOrThrow<string>('SEED_USER2_USERNAME'),
+        password: user2Password,
         role: UserRole.USER,
       },
     ];

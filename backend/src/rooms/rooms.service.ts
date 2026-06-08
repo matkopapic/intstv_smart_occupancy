@@ -81,6 +81,7 @@ export class RoomsService {
     const canControl =
       user.role === UserRole.ADMIN ||
       (activeReservation !== null && activeReservation.userId === user.sub);
+    const canReadFeatures = user.role === UserRole.ADMIN || canControl;
 
     return {
       id: room.id,
@@ -88,15 +89,18 @@ export class RoomsService {
       slug: room.slug,
       integrationType: room.integrationType,
       mqttRoomKey: room.mqttRoomKey,
-      features: {
-        coffeeMachineEnabled: room.coffeeMachineEnabled,
-        lightsEnabled: room.lightsEnabled,
-        blindsEnabled: room.blindsEnabled,
-        alarmEnabled: room.alarmEnabled,
-        doorLockEnabled: room.doorLockEnabled,
-      },
+      features: canReadFeatures
+        ? {
+            coffeeMachineEnabled: room.coffeeMachineEnabled,
+            lightsEnabled: room.lightsEnabled,
+            blindsEnabled: room.blindsEnabled,
+            alarmEnabled: room.alarmEnabled,
+            doorLockEnabled: room.doorLockEnabled,
+          }
+        : null,
       permissions: {
         canControl,
+        canReadFeatures,
       },
       activeReservation: activeReservation
         ? {

@@ -15,11 +15,11 @@ export const ROOM_FEATURE_COLUMN_MAP: Record<RoomFeature, keyof RoomFeatureState
 };
 
 export const ROOM_FEATURE_RESOURCE_MAP: Record<RoomFeature, string> = {
-  [RoomFeature.COFFEE_MACHINE]: 'coffee_machine',
+  [RoomFeature.COFFEE_MACHINE]: 'coffee',
   [RoomFeature.LIGHTS]: 'light',
   [RoomFeature.BLINDS]: 'blinds',
   [RoomFeature.ALARM]: 'alarm',
-  [RoomFeature.DOOR_LOCK]: 'door_lock',
+  [RoomFeature.DOOR_LOCK]: 'lock',
 };
 
 export type RoomFeatureState = {

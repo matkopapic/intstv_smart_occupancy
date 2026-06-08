@@ -9,7 +9,7 @@ export class CreateReservationDto {
   date: string;
 
   @IsInt()
-  @Min(7)
-  @Max(19)
+  @Min(0)
+  @Max(23)
   hour: number;
 }

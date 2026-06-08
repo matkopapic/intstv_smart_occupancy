@@ -106,7 +106,7 @@ export class ReservationsService {
       roomId: reservation.roomId,
       userId: reservation.userId,
       date: this.toDateString(reservation.startAt),
-      hour: reservation.startAt.getUTCHours(),
+      hour: reservation.startAt.getHours(),
       startAt: reservation.startAt,
       endAt: reservation.endAt,
       createdAt: reservation.createdAt,
@@ -115,22 +115,26 @@ export class ReservationsService {
 
   private toSlot(date: string, hour: number): ReservationSlot {
     const [year, month, day] = date.split('-').map(Number);
-    const startAt = new Date(Date.UTC(year, month - 1, day, hour, 0, 0, 0));
-    const endAt = new Date(Date.UTC(year, month - 1, day, hour + 1, 0, 0, 0));
+    const startAt = new Date(year, month - 1, day, hour, 0, 0, 0);
+    const endAt = new Date(year, month - 1, day, hour + 1, 0, 0, 0);
 
     return { startAt, endAt };
   }
 
   private toDayRange(date: string) {
     const [year, month, day] = date.split('-').map(Number);
-    const startOfDay = new Date(Date.UTC(year, month - 1, day, 0, 0, 0, 0));
-    const startOfNextDay = new Date(Date.UTC(year, month - 1, day + 1, 0, 0, 0, 0));
+    const startOfDay = new Date(year, month - 1, day, 0, 0, 0, 0);
+    const startOfNextDay = new Date(year, month - 1, day + 1, 0, 0, 0, 0);
 
     return { startOfDay, startOfNextDay };
   }
 
   private toDateString(date: Date): string {
-    return date.toISOString().slice(0, 10);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
   }
 
   private isUniqueConstraintError(error: unknown): boolean {

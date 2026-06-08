@@ -126,6 +126,11 @@
   cursor: pointer;
 }
 
+.reservation-card {
+  display: grid;
+  gap: 8px;
+}
+
 .room-card-selected,
 .reservation-card-selected,
 .slot-pill-selected {

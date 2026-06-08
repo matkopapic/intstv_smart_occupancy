@@ -51,6 +51,23 @@ export class RoomsService {
     return this.roomsRepository.findOne({ where: { slug } });
   }
 
+  async applyRealtimeFeatureState(
+    roomKey: string,
+    feature: RoomFeature,
+    enabled: boolean,
+  ): Promise<Room | null> {
+    const room = await this.findByRealtimeRoomKey(roomKey);
+
+    if (!room) {
+      return null;
+    }
+
+    const column = ROOM_FEATURE_COLUMN_MAP[feature];
+    room[column] = enabled;
+
+    return this.roomsRepository.save(room);
+  }
+
   async create(input: CreateRoomInput): Promise<Room> {
     const room = this.roomsRepository.create(input);
     return this.roomsRepository.save(room);
@@ -169,5 +186,13 @@ export class RoomsService {
       .andWhere('reservation.endAt > :now', { now })
       .orderBy('reservation.startAt', 'DESC')
       .getOne();
+  }
+
+  private async findByRealtimeRoomKey(roomKey: string): Promise<Room | null> {
+    const rooms = await this.roomsRepository.find();
+
+    return (
+      rooms.find((room) => room.name.replace(/\s+/g, '') === roomKey) ?? null
+    );
   }
 }

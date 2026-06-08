@@ -22,6 +22,28 @@ export const ROOM_FEATURE_RESOURCE_MAP: Record<RoomFeature, string> = {
   [RoomFeature.DOOR_LOCK]: 'lock',
 };
 
+export function buildRoomFeatureResource(roomName: string, feature: RoomFeature): string {
+  const roomKey = roomName.replace(/\s+/g, '');
+  return `${roomKey}_${ROOM_FEATURE_RESOURCE_MAP[feature]}_command`;
+}
+
+export function parseRoomFeatureResource(
+  resource: string,
+): { roomKey: string; feature: RoomFeature } | null {
+  for (const feature of Object.values(RoomFeature)) {
+    const suffix = `_${ROOM_FEATURE_RESOURCE_MAP[feature]}_command`;
+
+    if (resource.endsWith(suffix)) {
+      return {
+        roomKey: resource.slice(0, -suffix.length),
+        feature,
+      };
+    }
+  }
+
+  return null;
+}
+
 export type RoomFeatureState = {
   coffeeMachineEnabled: boolean;
   lightsEnabled: boolean;

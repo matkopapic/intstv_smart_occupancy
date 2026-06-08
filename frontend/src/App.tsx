@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import './App.css'
-import { api } from './api'
+import { API_BASE_URL, api } from './api'
 import { ActiveReservationsPanel } from './components/ActiveReservationsPanel'
 import { DashboardHeader } from './components/DashboardHeader'
 import { LoginForm } from './components/LoginForm'
@@ -50,6 +50,44 @@ function App() {
 
     void loadSelectedRoom(token, selectedRoomId)
   }, [selectedRoomId, token])
+
+  useEffect(() => {
+    if (!token || !currentUser) {
+      return
+    }
+
+    const eventSource = new EventSource(`${API_BASE_URL}/rooms/events?token=${encodeURIComponent(token)}`)
+
+    eventSource.onmessage = (event) => {
+      try {
+        const payload = JSON.parse(event.data) as {
+          type: string
+          room: Room
+        }
+
+        if (payload.type !== 'room.feature.updated') {
+          return
+        }
+
+        setRooms((previousRooms) =>
+          previousRooms.map((room) => (room.id === payload.room.id ? payload.room : room)),
+        )
+        setSelectedRoom((previousRoom) =>
+          previousRoom && previousRoom.id === payload.room.id ? payload.room : previousRoom,
+        )
+      } catch {
+        setDashboardError('Unable to process live room update')
+      }
+    }
+
+    eventSource.onerror = () => {
+      setDashboardError('Live room updates disconnected')
+    }
+
+    return () => {
+      eventSource.close()
+    }
+  }, [currentUser, token])
 
   async function bootstrapSession(activeToken: string) {
     try {
@@ -242,7 +280,7 @@ function selectPreferredRoomId(
 }
 
 function pickFirstAvailableHour(reservations: Reservation[]) {
-  for (let hour = 7; hour <= 19; hour += 1) {
+  for (let hour = 0; hour <= 23; hour += 1) {
     const occupied = reservations.some((reservation) => reservation.hour === hour)
 
     if (!occupied) {

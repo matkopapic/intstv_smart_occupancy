@@ -61,6 +61,13 @@ export function RoomDetails({
 
       {error ? <p className="feedback feedback-error">{error}</p> : null}
 
+      {!room.permissions.canReadFeatures ? (
+        <div className="info-banner">
+          <strong>Device state hidden</strong>
+          <span>Only admins or users with an active reservation can view live toggle states.</span>
+        </div>
+      ) : null}
+
       {room.permissions.canControl ? (
         <FeatureSwitches room={room} isSubmitting={isSubmitting} onToggle={onToggleFeature} />
       ) : (

@@ -41,9 +41,10 @@ export type Room = {
   slug: string
   integrationType: 'real' | 'virtual'
   mqttRoomKey: string | null
-  features: RoomFeatures
+  features: RoomFeatures | null
   permissions: {
     canControl: boolean
+    canReadFeatures: boolean
   }
   activeReservation: ActiveReservationInfo | null
   createdAt: string

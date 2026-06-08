@@ -1,6 +1,6 @@
 import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ROOM_FEATURE_RESOURCE_MAP, RoomFeature } from './room-feature.enum';
+import { buildRoomFeatureResource, RoomFeature } from './room-feature.enum';
 import { Room } from './room.entity';
 
 @Injectable()
@@ -58,7 +58,6 @@ export class RoomsDeviceControlService {
   }
 
   private buildResource(room: Room, feature: RoomFeature): string {
-    const roomKey = room.name.replace(/\s+/g, '');
-    return `${roomKey}_${ROOM_FEATURE_RESOURCE_MAP[feature]}_command`;
+    return buildRoomFeatureResource(room.name, feature);
   }
 }

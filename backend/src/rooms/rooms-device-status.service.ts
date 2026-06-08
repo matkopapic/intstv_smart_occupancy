@@ -1,20 +1,8 @@
 import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import {
-  ROOM_FEATURE_RESOURCE_MAP,
-  RoomFeature,
-  RoomFeatureState,
-} from './room-feature.enum';
+import { buildRoomFeatureResource, RoomFeature, RoomFeatureState } from './room-feature.enum';
 import { Room } from './room.entity';
-
-type EricssonContentNode = {
-  value: number;
-  time: string;
-};
-
-type EricssonStatusResponse = {
-  contentNodes?: EricssonContentNode[];
-};
+import { EricssonStatusResponse, parseLatestBooleanValue } from './rooms-status-parser';
 
 @Injectable()
 export class RoomsDeviceStatusService {
@@ -41,9 +29,7 @@ export class RoomsDeviceStatusService {
     }
 
     const data = (await response.json()) as EricssonStatusResponse;
-    const latestNode = this.getLatestNode(data.contentNodes ?? [], resource);
-
-    return latestNode.value === 1;
+    return parseLatestBooleanValue(data, resource);
   }
 
   async getRoomFeatureStates(room: Room): Promise<RoomFeatureState> {
@@ -65,16 +51,6 @@ export class RoomsDeviceStatusService {
     };
   }
 
-  private getLatestNode(contentNodes: EricssonContentNode[], resource: string): EricssonContentNode {
-    if (contentNodes.length === 0) {
-      throw new InternalServerErrorException(`No status readings found for resource ${resource}`);
-    }
-
-    return [...contentNodes].sort((left, right) => {
-      return new Date(right.time).getTime() - new Date(left.time).getTime();
-    })[0];
-  }
-
   private buildEndpoint(resource: string): string {
     const baseUrl = this.configService.getOrThrow<string>('IOT_CONTROL_BASE_URL');
     const path = this.configService.getOrThrow<string>('IOT_CONTROL_PATH');
@@ -92,7 +68,6 @@ export class RoomsDeviceStatusService {
   }
 
   private buildResource(room: Room, feature: RoomFeature): string {
-    const roomKey = room.name.replace(/\s+/g, '');
-    return `${roomKey}_${ROOM_FEATURE_RESOURCE_MAP[feature]}_command`;
+    return buildRoomFeatureResource(room.name, feature);
   }
 }

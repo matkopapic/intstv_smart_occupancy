@@ -19,10 +19,18 @@ type FeatureSwitchesProps = {
 }
 
 export function FeatureSwitches({ room, isSubmitting, onToggle }: FeatureSwitchesProps) {
+  if (!room.features) {
+    return (
+      <p className="empty-state">Feature state is hidden until you have an active reservation.</p>
+    )
+  }
+
+  const features = room.features
+
   return (
     <div className="feature-switch-list">
       {FEATURE_DEFINITIONS.map((feature) => {
-        const enabled = room.features[feature.key]
+        const enabled = features[feature.key]
 
         return (
           <article className="feature-switch-card" key={feature.key}>

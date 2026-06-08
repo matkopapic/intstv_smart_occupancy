@@ -6,9 +6,9 @@ import {
   RoomFeature,
   RoomFeatureState,
 } from './room-feature.enum';
+import { RoomsDeviceControlService } from './rooms-device-control.service';
 import { Room } from './room.entity';
 import { RoomIntegrationType } from './room-integration-type.enum';
-import { RoomsMqttService } from './rooms-mqtt.service';
 
 type CreateRoomInput = {
   name: string;
@@ -22,7 +22,7 @@ export class RoomsService {
   constructor(
     @InjectRepository(Room)
     private readonly roomsRepository: Repository<Room>,
-    private readonly roomsMqttService: RoomsMqttService,
+    private readonly roomsDeviceControlService: RoomsDeviceControlService,
   ) {}
 
   findAll(): Promise<Room[]> {
@@ -50,10 +50,18 @@ export class RoomsService {
 
   async updateFeature(id: number, feature: RoomFeature, enabled: boolean): Promise<Room> {
     const room = await this.findById(id);
+    return this.updateFeatureForRoom(room, feature, enabled);
+  }
+
+  private async updateFeatureForRoom(
+    room: Room,
+    feature: RoomFeature,
+    enabled: boolean,
+  ): Promise<Room> {
     const column = ROOM_FEATURE_COLUMN_MAP[feature];
 
     if (room.integrationType === RoomIntegrationType.REAL) {
-      await this.roomsMqttService.publishFeatureToggle(room, feature, enabled);
+      await this.roomsDeviceControlService.setFeatureState(room, feature, enabled);
     }
 
     room[column] = enabled;

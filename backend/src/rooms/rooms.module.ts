@@ -3,13 +3,13 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../auth/auth.module';
 import { Room } from './room.entity';
 import { RoomsController } from './rooms.controller';
-import { RoomsMqttService } from './rooms-mqtt.service';
+import { RoomsDeviceControlService } from './rooms-device-control.service';
 import { RoomsService } from './rooms.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Room]), AuthModule],
   controllers: [RoomsController],
-  providers: [RoomsService, RoomsMqttService],
+  providers: [RoomsService, RoomsDeviceControlService],
   exports: [RoomsService],
 })
 export class RoomsModule {}

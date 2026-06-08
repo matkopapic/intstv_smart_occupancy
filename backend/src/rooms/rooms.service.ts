@@ -106,6 +106,7 @@ export class RoomsService {
       slug: room.slug,
       integrationType: room.integrationType,
       mqttRoomKey: room.mqttRoomKey,
+      occupancyCount: canReadFeatures ? room.occupancyCount : null,
       features: canReadFeatures
         ? {
             coffeeMachineEnabled: room.coffeeMachineEnabled,
@@ -157,12 +158,14 @@ export class RoomsService {
     }
 
     const featureStates = await this.roomsDeviceStatusService.getRoomFeatureStates(room);
+    const occupancyCount = await this.roomsDeviceStatusService.getOccupancyCount(room);
 
     room.coffeeMachineEnabled = featureStates.coffeeMachineEnabled;
     room.lightsEnabled = featureStates.lightsEnabled;
     room.blindsEnabled = featureStates.blindsEnabled;
     room.alarmEnabled = featureStates.alarmEnabled;
     room.doorLockEnabled = featureStates.doorLockEnabled;
+    room.occupancyCount = occupancyCount;
 
     return this.roomsRepository.save(room);
   }

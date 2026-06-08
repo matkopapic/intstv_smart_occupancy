@@ -41,6 +41,9 @@ export class Room {
   @Column({ default: true })
   doorLockEnabled: boolean;
 
+  @Column({ type: 'integer', nullable: true })
+  occupancyCount: number | null;
+
   @CreateDateColumn()
   createdAt: Date;
 

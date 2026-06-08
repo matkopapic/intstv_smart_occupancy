@@ -59,6 +59,17 @@ export function RoomDetails({
         </div>
       ) : null}
 
+      {room.permissions.canReadFeatures ? (
+        <div className="detail-metrics">
+          <article className="metric-card">
+            <span className="metric-label">Occupancy count</span>
+            <strong className="metric-value">
+              {room.occupancyCount === null ? 'Unavailable' : room.occupancyCount}
+            </strong>
+          </article>
+        </div>
+      ) : null}
+
       {error ? <p className="feedback feedback-error">{error}</p> : null}
 
       {!room.permissions.canReadFeatures ? (

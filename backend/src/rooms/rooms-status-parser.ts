@@ -34,3 +34,11 @@ export function parseLatestBooleanValue(
   const latestNode = getLatestContentNode(payload.contentNodes ?? [], resourceDescription);
   return latestNode.value === 1;
 }
+
+export function parseLatestNumericValue(
+  payload: EricssonStatusResponse,
+  resourceDescription: string,
+): number {
+  const latestNode = getLatestContentNode(payload.contentNodes ?? [], resourceDescription);
+  return latestNode.value;
+}

@@ -41,6 +41,7 @@ export type Room = {
   slug: string
   integrationType: 'real' | 'virtual'
   mqttRoomKey: string | null
+  occupancyCount: number | null
   features: RoomFeatures | null
   permissions: {
     canControl: boolean

@@ -2,7 +2,11 @@ import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common
 import { ConfigService } from '@nestjs/config';
 import { buildRoomFeatureResource, RoomFeature, RoomFeatureState } from './room-feature.enum';
 import { Room } from './room.entity';
-import { EricssonStatusResponse, parseLatestBooleanValue } from './rooms-status-parser';
+import {
+  EricssonStatusResponse,
+  parseLatestBooleanValue,
+  parseLatestNumericValue,
+} from './rooms-status-parser';
 
 @Injectable()
 export class RoomsDeviceStatusService {
@@ -49,6 +53,28 @@ export class RoomsDeviceStatusService {
       alarmEnabled,
       doorLockEnabled,
     };
+  }
+
+  async getOccupancyCount(room: Room): Promise<number> {
+    const resource = `${room.name.replace(/\s+/g, '')}_occupancy_count`;
+    const response = await fetch(this.buildEndpoint(resource), {
+      method: 'GET',
+      headers: {
+        Authorization: this.buildAuthorizationHeader(),
+        Accept: 'application/vnd.ericsson.m2m.output+json',
+      },
+    });
+
+    if (!response.ok) {
+      const responseBody = await response.text();
+      this.logger.error(
+        `Occupancy request failed status=${response.status} resource=${resource} body=${responseBody}`,
+      );
+      throw new InternalServerErrorException('Occupancy request failed');
+    }
+
+    const data = (await response.json()) as EricssonStatusResponse;
+    return parseLatestNumericValue(data, resource);
   }
 
   private buildEndpoint(resource: string): string {

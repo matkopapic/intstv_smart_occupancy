@@ -1,6 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { JwtUser } from '../auth/auth.types';
+import { Reservation } from '../reservations/reservation.entity';
 import {
   ROOM_FEATURE_COLUMN_MAP,
   RoomFeature,
@@ -10,6 +12,7 @@ import { RoomsDeviceControlService } from './rooms-device-control.service';
 import { RoomsDeviceStatusService } from './rooms-device-status.service';
 import { Room } from './room.entity';
 import { RoomIntegrationType } from './room-integration-type.enum';
+import { UserRole } from '../users/user-role.enum';
 
 type CreateRoomInput = {
   name: string;
@@ -23,6 +26,8 @@ export class RoomsService {
   constructor(
     @InjectRepository(Room)
     private readonly roomsRepository: Repository<Room>,
+    @InjectRepository(Reservation)
+    private readonly reservationsRepository: Repository<Reservation>,
     private readonly roomsDeviceControlService: RoomsDeviceControlService,
     private readonly roomsDeviceStatusService: RoomsDeviceStatusService,
   ) {}
@@ -51,9 +56,60 @@ export class RoomsService {
     return this.roomsRepository.save(room);
   }
 
-  async updateFeature(id: number, feature: RoomFeature, enabled: boolean): Promise<Room> {
+  async updateFeature(
+    id: number,
+    feature: RoomFeature,
+    enabled: boolean,
+    user: JwtUser,
+  ): Promise<Room> {
     const room = await this.findById(id);
+    const canControl = await this.canUserControlRoom(room.id, user);
+
+    if (!canControl) {
+      throw new ForbiddenException('You can only control rooms you currently reserved');
+    }
+
     return this.updateFeatureForRoom(room, feature, enabled);
+  }
+
+  async buildRoomResponses(rooms: Room[], user: JwtUser) {
+    return Promise.all(rooms.map((room) => this.buildRoomResponse(room, user)));
+  }
+
+  async buildRoomResponse(room: Room, user: JwtUser) {
+    const activeReservation = await this.findActiveReservationForRoom(room.id);
+    const canControl =
+      user.role === UserRole.ADMIN ||
+      (activeReservation !== null && activeReservation.userId === user.sub);
+
+    return {
+      id: room.id,
+      name: room.name,
+      slug: room.slug,
+      integrationType: room.integrationType,
+      mqttRoomKey: room.mqttRoomKey,
+      features: {
+        coffeeMachineEnabled: room.coffeeMachineEnabled,
+        lightsEnabled: room.lightsEnabled,
+        blindsEnabled: room.blindsEnabled,
+        alarmEnabled: room.alarmEnabled,
+        doorLockEnabled: room.doorLockEnabled,
+      },
+      permissions: {
+        canControl,
+      },
+      activeReservation: activeReservation
+        ? {
+            id: activeReservation.id,
+            userId: activeReservation.userId,
+            startAt: activeReservation.startAt,
+            endAt: activeReservation.endAt,
+            isOwnedByCurrentUser: activeReservation.userId === user.sub,
+          }
+        : null,
+      createdAt: room.createdAt,
+      updatedAt: room.updatedAt,
+    };
   }
 
   private async updateFeatureForRoom(
@@ -90,22 +146,24 @@ export class RoomsService {
     return this.roomsRepository.save(room);
   }
 
-  toResponse(room: Room) {
-    return {
-      id: room.id,
-      name: room.name,
-      slug: room.slug,
-      integrationType: room.integrationType,
-      mqttRoomKey: room.mqttRoomKey,
-      features: {
-        coffeeMachineEnabled: room.coffeeMachineEnabled,
-        lightsEnabled: room.lightsEnabled,
-        blindsEnabled: room.blindsEnabled,
-        alarmEnabled: room.alarmEnabled,
-        doorLockEnabled: room.doorLockEnabled,
-      },
-      createdAt: room.createdAt,
-      updatedAt: room.updatedAt,
-    };
+  private async canUserControlRoom(roomId: number, user: JwtUser): Promise<boolean> {
+    if (user.role === UserRole.ADMIN) {
+      return true;
+    }
+
+    const activeReservation = await this.findActiveReservationForRoom(roomId);
+    return activeReservation?.userId === user.sub;
+  }
+
+  private findActiveReservationForRoom(roomId: number): Promise<Reservation | null> {
+    const now = new Date();
+
+    return this.reservationsRepository
+      .createQueryBuilder('reservation')
+      .where('reservation.roomId = :roomId', { roomId })
+      .andWhere('reservation.startAt <= :now', { now })
+      .andWhere('reservation.endAt > :now', { now })
+      .orderBy('reservation.startAt', 'DESC')
+      .getOne();
   }
 }

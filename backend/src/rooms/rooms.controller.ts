@@ -5,12 +5,12 @@ import {
   Param,
   ParseIntPipe,
   Patch,
+  Request,
   UseGuards,
 } from '@nestjs/common';
+import { Request as ExpressRequest } from 'express';
+import { JwtUser } from '../auth/auth.types';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
-import { UserRole } from '../users/user-role.enum';
 import { UpdateRoomFeatureDto } from './dto/update-room-feature.dto';
 import { RoomsService } from './rooms.service';
 
@@ -20,30 +20,33 @@ export class RoomsController {
   constructor(private readonly roomsService: RoomsService) {}
 
   @Get()
-  async findAll() {
+  async findAll(@Request() request: ExpressRequest & { user: JwtUser }) {
     const rooms = await this.roomsService.findAll();
-    return rooms.map((room) => this.roomsService.toResponse(room));
+    return this.roomsService.buildRoomResponses(rooms, request.user);
   }
 
   @Get(':id')
-  async findOne(@Param('id', ParseIntPipe) id: number) {
+  async findOne(
+    @Param('id', ParseIntPipe) id: number,
+    @Request() request: ExpressRequest & { user: JwtUser },
+  ) {
     const room = await this.roomsService.findById(id);
-    return this.roomsService.toResponse(room);
+    return this.roomsService.buildRoomResponse(room, request.user);
   }
 
   @Patch(':id/features')
-  @Roles(UserRole.ADMIN)
-  @UseGuards(RolesGuard)
   async updateFeature(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateRoomFeatureDto: UpdateRoomFeatureDto,
+    @Request() request: ExpressRequest & { user: JwtUser },
   ) {
     const room = await this.roomsService.updateFeature(
       id,
       updateRoomFeatureDto.feature,
       updateRoomFeatureDto.enabled,
+      request.user,
     );
 
-    return this.roomsService.toResponse(room);
+    return this.roomsService.buildRoomResponse(room, request.user);
   }
 }

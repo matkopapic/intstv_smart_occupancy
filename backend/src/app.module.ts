@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
+import { ReservationsModule } from './reservations/reservations.module';
 import { RoomsModule } from './rooms/rooms.module';
 import { User } from './users/user.entity';
 import { UsersModule } from './users/users.module';
@@ -38,6 +39,7 @@ function resolveDatabasePath(databasePath: string): string {
     UsersModule,
     AuthModule,
     RoomsModule,
+    ReservationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

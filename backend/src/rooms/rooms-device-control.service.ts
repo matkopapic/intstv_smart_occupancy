@@ -1,15 +1,7 @@
 import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { RoomFeature } from './room-feature.enum';
+import { ROOM_FEATURE_RESOURCE_MAP, RoomFeature } from './room-feature.enum';
 import { Room } from './room.entity';
-
-const ROOM_FEATURE_RESOURCE_MAP: Record<RoomFeature, string> = {
-  [RoomFeature.COFFEE_MACHINE]: 'coffee_machine',
-  [RoomFeature.LIGHTS]: 'lights',
-  [RoomFeature.BLINDS]: 'blinds',
-  [RoomFeature.ALARM]: 'alarm',
-  [RoomFeature.DOOR_LOCK]: 'door_lock',
-};
 
 @Injectable()
 export class RoomsDeviceControlService {

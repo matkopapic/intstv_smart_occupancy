@@ -4,12 +4,13 @@ import { AuthModule } from '../auth/auth.module';
 import { Room } from './room.entity';
 import { RoomsController } from './rooms.controller';
 import { RoomsDeviceControlService } from './rooms-device-control.service';
+import { RoomsDeviceStatusService } from './rooms-device-status.service';
 import { RoomsService } from './rooms.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Room]), AuthModule],
   controllers: [RoomsController],
-  providers: [RoomsService, RoomsDeviceControlService],
+  providers: [RoomsService, RoomsDeviceControlService, RoomsDeviceStatusService],
   exports: [RoomsService],
 })
 export class RoomsModule {}

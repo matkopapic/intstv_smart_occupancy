@@ -7,6 +7,7 @@ import {
   RoomFeatureState,
 } from './room-feature.enum';
 import { RoomsDeviceControlService } from './rooms-device-control.service';
+import { RoomsDeviceStatusService } from './rooms-device-status.service';
 import { Room } from './room.entity';
 import { RoomIntegrationType } from './room-integration-type.enum';
 
@@ -23,10 +24,12 @@ export class RoomsService {
     @InjectRepository(Room)
     private readonly roomsRepository: Repository<Room>,
     private readonly roomsDeviceControlService: RoomsDeviceControlService,
+    private readonly roomsDeviceStatusService: RoomsDeviceStatusService,
   ) {}
 
-  findAll(): Promise<Room[]> {
-    return this.roomsRepository.find({ order: { id: 'ASC' } });
+  async findAll(): Promise<Room[]> {
+    const rooms = await this.roomsRepository.find({ order: { id: 'ASC' } });
+    return Promise.all(rooms.map((room) => this.refreshRoomStatus(room)));
   }
 
   async findById(id: number): Promise<Room> {
@@ -36,7 +39,7 @@ export class RoomsService {
       throw new NotFoundException(`Room ${id} not found`);
     }
 
-    return room;
+    return this.refreshRoomStatus(room);
   }
 
   findBySlug(slug: string): Promise<Room | null> {
@@ -62,9 +65,27 @@ export class RoomsService {
 
     if (room.integrationType === RoomIntegrationType.REAL) {
       await this.roomsDeviceControlService.setFeatureState(room, feature, enabled);
+      room[column] = await this.roomsDeviceStatusService.getFeatureState(room, feature);
+      return this.roomsRepository.save(room);
     }
 
     room[column] = enabled;
+
+    return this.roomsRepository.save(room);
+  }
+
+  private async refreshRoomStatus(room: Room): Promise<Room> {
+    if (room.integrationType !== RoomIntegrationType.REAL) {
+      return room;
+    }
+
+    const featureStates = await this.roomsDeviceStatusService.getRoomFeatureStates(room);
+
+    room.coffeeMachineEnabled = featureStates.coffeeMachineEnabled;
+    room.lightsEnabled = featureStates.lightsEnabled;
+    room.blindsEnabled = featureStates.blindsEnabled;
+    room.alarmEnabled = featureStates.alarmEnabled;
+    room.doorLockEnabled = featureStates.doorLockEnabled;
 
     return this.roomsRepository.save(room);
   }

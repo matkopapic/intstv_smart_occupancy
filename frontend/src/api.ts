@@ -2,6 +2,8 @@ import type { AuthUser, LoginResponse, Reservation, Room, RoomFeatureCommand } f
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''
 
+type ReservationResponse = Omit<Reservation, 'date' | 'hour'>
+
 type ApiOptions = {
   token?: string | null
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
@@ -78,19 +80,28 @@ export const api = {
   },
 
   getMyReservations(token: string) {
-    return apiRequest<Reservation[]>('/reservations/me', { token })
+    return apiRequest<ReservationResponse[]>('/reservations/me', { token }).then((reservations) =>
+      reservations.map(normalizeReservation),
+    )
   },
 
   getRoomReservations(token: string, roomId: number, date: string) {
-    return apiRequest<Reservation[]>(`/reservations/rooms/${roomId}?date=${date}`, { token })
+    const { startAt, endAt } = toLocalDayRange(date)
+    const query = new URLSearchParams({ startAt, endAt }).toString()
+
+    return apiRequest<ReservationResponse[]>(`/reservations/rooms/${roomId}?${query}`, { token }).then(
+      (reservations) => reservations.map(normalizeReservation),
+    )
   },
 
   createReservation(token: string, roomId: number, date: string, hour: number) {
-    return apiRequest<Reservation>('/reservations', {
+    const startAt = toLocalHourStart(date, hour)
+
+    return apiRequest<ReservationResponse>('/reservations', {
       token,
       method: 'POST',
-      body: { roomId, date, hour },
-    })
+      body: { roomId, startAt },
+    }).then(normalizeReservation)
   },
 
   deleteReservation(token: string, reservationId: number) {
@@ -99,4 +110,44 @@ export const api = {
       method: 'DELETE',
     })
   },
+}
+
+function normalizeReservation(reservation: ReservationResponse): Reservation {
+  const startAt = new Date(reservation.startAt)
+
+  return {
+    ...reservation,
+    date: toLocalDateString(startAt),
+    hour: startAt.getHours(),
+  }
+}
+
+function toLocalDayRange(date: string) {
+  const startOfDay = parseLocalDate(date)
+  const startOfNextDay = new Date(startOfDay)
+  startOfNextDay.setDate(startOfNextDay.getDate() + 1)
+
+  return {
+    startAt: startOfDay.toISOString(),
+    endAt: startOfNextDay.toISOString(),
+  }
+}
+
+function toLocalHourStart(date: string, hour: number) {
+  const startAt = parseLocalDate(date)
+  startAt.setHours(hour, 0, 0, 0)
+  return startAt.toISOString()
+}
+
+function parseLocalDate(date: string) {
+  const [year, month, day] = date.split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+
+function toLocalDateString(date: Date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
 }

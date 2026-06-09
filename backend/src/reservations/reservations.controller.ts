@@ -42,7 +42,11 @@ export class ReservationsController {
     @Param('roomId', ParseIntPipe) roomId: number,
     @Query() query: RoomReservationsQueryDto,
   ) {
-    const reservations = await this.reservationsService.listForRoomDate(roomId, query.date);
+    const reservations = await this.reservationsService.listForRoomDate(
+      roomId,
+      query.startAt,
+      query.endAt,
+    );
     return reservations.map((reservation) => this.reservationsService.toResponse(reservation));
   }
 

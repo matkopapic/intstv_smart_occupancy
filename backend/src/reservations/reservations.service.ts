@@ -28,7 +28,7 @@ export class ReservationsService {
   async create(createReservationDto: CreateReservationDto, user: JwtUser): Promise<Reservation> {
     await this.roomsService.findById(createReservationDto.roomId);
 
-    const slot = this.toSlot(createReservationDto.date, createReservationDto.hour);
+    const slot = this.toSlot(createReservationDto.startAt);
 
     const existingReservation = await this.reservationsRepository.findOne({
       where: {
@@ -66,10 +66,10 @@ export class ReservationsService {
     });
   }
 
-  async listForRoomDate(roomId: number, date: string): Promise<Reservation[]> {
+  async listForRoomDate(roomId: number, startAt: string, endAt: string): Promise<Reservation[]> {
     await this.roomsService.findById(roomId);
 
-    const dayRange = this.toDayRange(date);
+    const dayRange = this.toRange(startAt, endAt);
 
     return this.reservationsRepository
       .createQueryBuilder('reservation')
@@ -105,36 +105,45 @@ export class ReservationsService {
       id: reservation.id,
       roomId: reservation.roomId,
       userId: reservation.userId,
-      date: this.toDateString(reservation.startAt),
-      hour: reservation.startAt.getHours(),
       startAt: reservation.startAt,
       endAt: reservation.endAt,
       createdAt: reservation.createdAt,
     };
   }
 
-  private toSlot(date: string, hour: number): ReservationSlot {
-    const [year, month, day] = date.split('-').map(Number);
-    const startAt = new Date(year, month - 1, day, hour, 0, 0, 0);
-    const endAt = new Date(year, month - 1, day, hour + 1, 0, 0, 0);
+  private toSlot(startAtInput: string): ReservationSlot {
+    const startAt = new Date(startAtInput);
+
+    if (Number.isNaN(startAt.getTime())) {
+      throw new ConflictException('Invalid reservation start time');
+    }
+
+    if (
+      startAt.getUTCMinutes() !== 0 ||
+      startAt.getUTCSeconds() !== 0 ||
+      startAt.getUTCMilliseconds() !== 0
+    ) {
+      throw new ConflictException('Reservations must start exactly on the hour');
+    }
+
+    const endAt = new Date(startAt.getTime() + 60 * 60 * 1000);
 
     return { startAt, endAt };
   }
 
-  private toDayRange(date: string) {
-    const [year, month, day] = date.split('-').map(Number);
-    const startOfDay = new Date(year, month - 1, day, 0, 0, 0, 0);
-    const startOfNextDay = new Date(year, month - 1, day + 1, 0, 0, 0, 0);
+  private toRange(startAtInput: string, endAtInput: string) {
+    const startOfDay = new Date(startAtInput);
+    const startOfNextDay = new Date(endAtInput);
+
+    if (
+      Number.isNaN(startOfDay.getTime()) ||
+      Number.isNaN(startOfNextDay.getTime()) ||
+      startOfNextDay.getTime() <= startOfDay.getTime()
+    ) {
+      throw new ConflictException('Invalid reservation range');
+    }
 
     return { startOfDay, startOfNextDay };
-  }
-
-  private toDateString(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
   }
 
   private isUniqueConstraintError(error: unknown): boolean {

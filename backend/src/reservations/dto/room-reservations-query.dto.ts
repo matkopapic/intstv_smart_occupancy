@@ -1,7 +1,9 @@
-import { IsString, Matches } from 'class-validator';
+import { IsDateString } from 'class-validator';
 
 export class RoomReservationsQueryDto {
-  @IsString()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/)
-  date: string;
+  @IsDateString()
+  startAt: string;
+
+  @IsDateString()
+  endAt: string;
 }

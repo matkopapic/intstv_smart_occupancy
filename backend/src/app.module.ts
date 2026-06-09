@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ServeStaticModule } from '@nestjs/serve-static';
 import { TypeOrmModule, type TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { dirname, resolve } from 'node:path';
 import { mkdirSync } from 'node:fs';
@@ -25,6 +26,10 @@ function resolveDatabasePath(databasePath: string): string {
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+    }),
+    ServeStaticModule.forRoot({
+      rootPath: resolve(process.cwd(), '../frontend/dist'),
+      exclude: ['/auth*', '/rooms*', '/reservations*'],
     }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
